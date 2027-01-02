@@ -1,0 +1,31 @@
+---
+name: All Checks Gate - Refresh After Retry
+
+'on':
+  workflow_run:
+    # List PR checks only. Including the gate itself could cause a retry loop.
+    workflows:
+      - AI Review
+      - CI
+      - PR - Auto Assign
+      - PR - File Breakdown
+      - PR - Semantic Title
+      - Quality Check - Action Pinning Validation
+      - Security - Dependency Review
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  refresh:
+    if: >-
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.run_attempt > 1
+    # yamllint disable-line rule:line-length
+    uses: lgtm-hq/lgtm-ci/.github/workflows/reusable-all-checks-gate-rerun.yml@b01d84807b4e2fd5ee3bf4306c06ae5e97c79caa # v0.138.1
+    permissions:
+      actions: write
+      contents: read
+    with:
+      gate-workflow: all-checks-gate.yml
+      egress-policy: block
